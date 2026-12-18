@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.11 — Booking Ticket Saving</title>
+<title>Caravan Club Rally Manager V8.9.12 — Phone Menu Fix</title>
   <style>
     * {
       box-sizing: border-box;
@@ -551,6 +551,13 @@
       }
     }
 
+    /* V8.9.12: on phones the tall stacked menu must not stay stuck over the page */
+    @media (max-width: 768px) {
+      header { position: static !important; }
+      #v812MenuBtn { display:block !important; }
+    }
+    #v812MenuBtn { display:none; position:fixed; right:14px; bottom:18px; z-index:2000; background:#1e4fa3; color:#fff; border:none; border-radius:24px; padding:12px 18px; font-size:16px; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+
     @media (max-width: 768px) {
       .formRow {
         flex-direction: column;
@@ -1005,7 +1012,7 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.11 — Booking Ticket Saving:</strong>
+<strong>V8.9.12 — Phone Menu Fix:</strong>
     <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
@@ -3800,6 +3807,8 @@ THE SOFTWARE.
         if (id === "photoDirectorySection") generatePhotoDirectory();
         if (id === "programReportSection") initProgramReport();
         if (id === "forwardMatrixSection") generateForwardMatrix();
+        // V8.9.12: on a phone, jump down to the page that was just opened
+        try { if (window.innerWidth <= 768) setTimeout(function(){ el.scrollIntoView({behavior:"auto", block:"start"}); }, 50); } catch(e) {}
       }
     }
 
@@ -9306,5 +9315,6 @@ function processIceBatch(send) {
 })();
 </script>
 
+<button id="v812MenuBtn" class="no-print" type="button" onclick="window.scrollTo(0,0)">☰ Menu</button>
 </body>
 </html>
