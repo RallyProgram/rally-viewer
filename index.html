@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.12 — Phone Menu Fix</title>
+<title>Caravan Club Rally Manager V8.9.14 — ICE Greeting</title>
   <style>
     * {
       box-sizing: border-box;
@@ -1012,7 +1012,7 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.12 — Phone Menu Fix:</strong>
+<strong>V8.9.14 — ICE Greeting:</strong>
     <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
@@ -7709,8 +7709,11 @@ ${clubSettings.name}`);
           filterBar.style.display = "flex";
           // Default selected year: current year if present, else most recent
           if (selectedDashYear === null) {
+            // V8.9.13: open on the year of the next rally that has not started yet (so late December shows January)
+            const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+            const upcoming = rallies.filter(r => r.start && new Date(r.start) >= todayStart).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
             const currentYear = String(new Date().getFullYear());
-            selectedDashYear = years.includes(currentYear) ? currentYear : years[years.length - 1];
+            selectedDashYear = upcoming ? upcoming.start.substring(0, 4) : (years.includes(currentYear) ? currentYear : years[years.length - 1]);
           }
           // Keep the label span (first child), replace the rest
           while (filterBar.children.length > 1) filterBar.removeChild(filterBar.lastChild);
@@ -7755,7 +7758,7 @@ ${clubSettings.name}`);
 
       // Sort filtered rallies by start date to find next one
       const sortedRallies = [...filteredRallies].sort((a, b) => new Date(a.start) - new Date(b.start));
-      const today = new Date();
+      const today = new Date(); today.setHours(0,0,0,0);
       
       // Find next rally (first one with start date >= today, or if none, show the last/latest rally)
       let nextRally = sortedRallies.find(r => new Date(r.start) >= today);
@@ -8404,6 +8407,17 @@ ${clubSettings.name}`);
     // One message per active membership; never use the combined report as an email body.
     let iceEmailBatch = [];
     let iceEmailCampaign = '';
+    // V8.9.14: greeting uses first names ("Peter & Bernie"), not the surname-first record ("Herreen Peter & Bernie").
+    function iceGreetingName(memberName) {
+      const full = String(memberName || '').trim();
+      if (!full) return 'Member';
+      const parts = full.split(' & ');
+      const words = parts[0].trim().split(/\s+/);
+      if (words.length < 2) return full;                // only one word: use as recorded
+      const first1 = words.slice(1).join(' ');          // first word is the surname
+      const second = parts[1] ? parts.slice(1).join(' & ').trim() : '';
+      return second ? first1 + ' & ' + second : first1;
+    }
     function buildIceEmail(member) {
       const value = key => String(member[key] || '').trim() || 'Not recorded — please provide';
       const club = String(clubSettings.name || 'Carefree Caravanners');
@@ -8411,7 +8425,7 @@ ${clubSettings.name}`);
         to: String(member.email || '').trim(),
         name: String(member.name || 'Member'),
         subject: 'Update &/or Confirm Your Next of Kin / ICE Contacts',
-        body: 'Dear ' + (member.name || 'Member') + ',\n\n' +
+        body: 'Dear ' + iceGreetingName(member.name) + ',\n\n' +
           'Please check the Next of Kin / In Case of Emergency (ICE) details we currently hold for your membership.\n\n' +
           'Member name: ' + value('name') + '\nMember mobile: ' + value('mobile') +
           '\n\nNext of Kin / ICE name: ' + value('iceName') +
