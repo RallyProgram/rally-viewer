@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.14 — ICE Greeting</title>
+<title>Caravan Club Rally Manager V8.9.15 — System Check</title>
   <style>
     * {
       box-sizing: border-box;
@@ -978,6 +978,7 @@ THE SOFTWARE.
       <button onclick="showSection('memberReportSection')">📋 Member Report</button>
       <button onclick="showSection('photoDirectorySection')">📸 Photo Directory</button>
       <button onclick="showSection('clubSettingsSection')">⚙️ Club Settings</button>
+      <button onclick="showSection('systemCheckSection')">🩺 System Check</button>
       <button onclick="exportBackup()" title="Download backup file" style="background: #4CAF50; color: white;">💾 Backup</button>
       <button onclick="document.getElementById('restoreFileInput').click()" title="Restore from backup file" style="background: #FF9800; color: white;">📂 Restore</button>
     </nav>
@@ -1012,7 +1013,7 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.14 — ICE Greeting:</strong>
+<strong>V8.9.15 — System Check:</strong>
     <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
@@ -1089,6 +1090,7 @@ THE SOFTWARE.
         <button onclick="showSection('createRallySection')">➕ Create New Rally</button>
         <button onclick="showSection('attendeeSection')" style="background: #28a745; font-size: 1.1em; padding: 15px 25px;">💵 Enter Rally Fees</button>
         <button onclick="exportBackup()">💾 Download Backup</button>
+        <button onclick="showSection('systemCheckSection')">🩺 System Check</button>
       </div>
 
       <div id="backupStatus" style="margin-top: 20px; padding: 15px; border-radius: 6px; text-align: center; font-weight: bold;"></div>
@@ -2289,6 +2291,28 @@ THE SOFTWARE.
     </section>
 
     <!-- CLUB SETTINGS -->
+    <section id="systemCheckSection" class="hidden">
+      <h2>🩺 System Check</h2>
+      <p class="helpText">A quick health check of the whole rally system. It only reads information; it never changes anything and never sends email.</p>
+      <div class="formBox">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="scRunBtn" onclick="runSystemCheck()">🔄 Run check again</button>
+          <button type="button" id="scCopyBtn" onclick="copySystemCheck()" style="background:#6c757d;">📋 Copy report</button>
+          <span id="scWhen" style="color:#555;font-size:0.92em;"></span>
+        </div>
+        <div id="scSummary" style="margin-top:14px;padding:14px;border-radius:8px;font-weight:bold;font-size:1.05em;"></div>
+        <div id="scRows" style="margin-top:12px;"></div>
+        <div style="margin-top:16px;padding:12px;background:#f4f6f8;border-radius:8px;font-size:0.92em;color:#333;">
+          <strong>If something is red or amber</strong>
+          <ul style="margin:6px 0 0 18px;">
+            <li>Read the plain-language advice under that line first.</li>
+            <li>The Rally Coordinator Handover Note, section 7 (Troubleshooting), explains each case step by step.</li>
+            <li>No morning report in the rally@ inbox by about 7:30 am usually means the project has paused or a daily job has failed. Open the Supabase dashboard and check.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section id="clubSettingsSection" class="hidden">
       <h2>⚙️ Club Settings</h2>
       <p class="helpText">Configure your club name and logo. This appears on all printed reports.</p>
@@ -3807,6 +3831,7 @@ THE SOFTWARE.
         if (id === "photoDirectorySection") generatePhotoDirectory();
         if (id === "programReportSection") initProgramReport();
         if (id === "forwardMatrixSection") generateForwardMatrix();
+        if (id === "systemCheckSection" && typeof window.runSystemCheck === "function") window.runSystemCheck();
         // V8.9.12: on a phone, jump down to the page that was just opened
         try { if (window.innerWidth <= 768) setTimeout(function(){ el.scrollIntoView({behavior:"auto", block:"start"}); }, 50); } catch(e) {}
       }
@@ -8965,6 +8990,9 @@ function processIceBatch(send) {
     if(!r.ok) throw new Error(j.error||"Central database request failed.");
     return j;
   }
+  // V8.9.15: read-only hooks used by the System Check screen
+  window.v815CentralApi=cApi;
+  window.v815CentralState=function(){ return {connected:centralConnected,lastPulledAt:centralLastPulledAt,hasToken:!!token()}; };
 
   window.centralPurgeMember=async function(id){
     if(!centralConnected || !token()) throw new Error("Connect to the central database before removing a member permanently.");
@@ -9326,6 +9354,175 @@ function processIceBatch(send) {
   window.addEventListener("focus",()=>{
     if(centralConnected && !syncBusy) centralPull(true);
   });
+})();
+</script>
+
+<script>
+// V8.9.15 — System Check (read-only)
+(function(){
+  "use strict";
+  var TZ="Australia/Adelaide";
+  var lastReport="";
+  function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function adelaide(d){
+    var f=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+    var p={};f.formatToParts(d).forEach(function(x){p[x.type]=x.value;});
+    return {date:p.year+"-"+p.month+"-"+p.day,hour:Number(p.hour)%24,minute:Number(p.minute)};
+  }
+  function fmt(d){
+    try{return new Intl.DateTimeFormat("en-AU",{timeZone:TZ,weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}).format(d);}catch(e){return String(d);}
+  }
+  function ago(ms){
+    var m=Math.round(ms/60000);
+    if(m<2)return "just now";
+    if(m<90)return m+" minutes ago";
+    var h=Math.round(m/60);
+    if(h<48)return h+" hours ago";
+    return Math.round(h/24)+" days ago";
+  }
+  function findDate(row){
+    if(!row||typeof row!=="object")return null;
+    var pref=["created_at","backup_at","taken_at","created","timestamp","inserted_at","at"];
+    var i,k,t;
+    for(i=0;i<pref.length;i++){k=pref[i];if(row[k]){t=Date.parse(row[k]);if(!isNaN(t))return t;}}
+    var keys=Object.keys(row);
+    for(i=0;i<keys.length;i++){k=keys[i];if(/(_at|date|time)$/i.test(k)&&row[k]){t=Date.parse(row[k]);if(!isNaN(t))return t;}}
+    return null;
+  }
+  async function runCheck(){
+    var rows=[];
+    function add(level,title,detail,fix){rows.push({level:level,title:title,detail:detail||"",fix:fix||""});}
+    var btn=document.getElementById("scRunBtn");
+    var host=document.getElementById("scRows");
+    var sum=document.getElementById("scSummary");
+    if(!host||!sum)return;
+    if(btn){btn.disabled=true;btn.textContent="Checking…";}
+    sum.style.background="#eef2f6";sum.style.color="#333";sum.textContent="Checking…";host.innerHTML="";
+    var now=new Date();
+    var nowA=adelaide(now);
+    var api=window.v815CentralApi, st=(window.v815CentralState?window.v815CentralState():{});
+    var serverTime=null;
+
+    // 1. access code
+    if(!api||!st.hasToken){
+      add("bad","Access code","The Rally Coordinator access code has not been entered on this computer.","Open Club Settings and enter the access code (it is kept in the sealed handover envelope). Then run the check again.");
+    }else{
+      add("ok","Access code","Entered on this computer.");
+      // 2. central connection + counts
+      var summary=null;
+      try{
+        var t0=Date.now();
+        summary=await api("GET",null,"?action=summary");
+        add("ok","Central database","Connected ("+(Date.now()-t0)+" ms). "+summary.members+" active members and "+summary.rallies+" active rallies are held centrally.");
+      }catch(e){
+        add("bad","Central database","Could not connect: "+e.message,"Check the internet connection first. If the internet is fine, sign in to Supabase and see whether the project has paused (use Restore project). Handover Note, section 7.");
+      }
+      // 3. reminders waiting
+      if(summary){
+        var pend=Number(summary.pending_reminders||0);
+        if(pend===0){
+          add("ok","Reminder emails","None waiting. Nothing is stuck in the queue.");
+        }else{
+          try{
+            var pr=await api("GET",null,"?action=pending_reminders");
+            var list=(pr&&pr.reminders)||[];
+            var stale=list.filter(function(r){return r.reminder_date&&String(r.reminder_date).slice(0,10)<nowA.date;});
+            var today=list.filter(function(r){return r.reminder_date&&String(r.reminder_date).slice(0,10)===nowA.date;});
+            var byType={};list.forEach(function(r){byType[r.reminder_type]=(byType[r.reminder_type]||0)+1;});
+            var types=Object.keys(byType).map(function(k){return byType[k]+" "+k;}).join(", ");
+            if(stale.length){
+              add("bad","Reminder emails",stale.length+" reminder(s) dated before today are still waiting ("+types+"). They should have gone out at about 7 am.","Check the rally@ inbox for the morning report. In Supabase, open Edge Functions, send-rally-reminders, Logs. Handover Note, section 7.");
+            }else if(today.length&&(nowA.hour>8||(nowA.hour===8&&nowA.minute>=0))){
+              add("warn","Reminder emails",today.length+" reminder(s) for today have not been sent yet ("+types+"). They normally go out at about 7 am.","Wait a few minutes and run the check again. If they are still waiting, see Handover Note, section 7.");
+            }else{
+              add("ok","Reminder emails",pend+" waiting to be sent ("+types+"). This is normal before the 7 am send.");
+            }
+            if(pend>list.length)add("warn","Reminder queue","More than "+list.length+" reminders are waiting; only the first "+list.length+" were checked.","Look at the morning report and the function logs.");
+          }catch(e){
+            add("warn","Reminder emails",pend+" waiting. The list could not be read: "+e.message);
+          }
+        }
+      }
+      // 4. central backups (administrator code only)
+      try{
+        var bk=await api("GET",null,"?action=backups");
+        serverTime=bk.server_time?Date.parse(bk.server_time):null;
+        var rowsB=(bk&&bk.backups)||[];
+        var times=rowsB.map(findDate).filter(function(x){return x!==null;});
+        if(!rowsB.length){
+          add("bad","Central backup","No central backups were found.","The daily 6:15 am backup is not running. Check Supabase, Database, Cron jobs. Handover Note, section 7.");
+        }else if(!times.length){
+          add("warn","Central backup",rowsB.length+" backups are held centrally, but their dates could not be read by this screen.","Tell whoever maintains the system; the backups themselves are fine.");
+        }else{
+          var latest=Math.max.apply(null,times);
+          var ageMs=(serverTime||now.getTime())-latest;
+          var hrs=ageMs/3600000;
+          var line="Latest central backup: "+fmt(new Date(latest))+" ("+ago(ageMs)+"). "+rowsB.length+" kept.";
+          if(hrs<=30)add("ok","Central backup",line);
+          else if(hrs<=54)add("warn","Central backup",line+" A daily backup looks to have been missed.","Run the check again tomorrow morning. If it is still old, check Supabase, Database, Cron jobs. Handover Note, section 7.");
+          else add("bad","Central backup",line+" The daily backup has stopped.","Check Supabase, Database, Cron jobs, and whether the project has paused. Handover Note, section 7.");
+        }
+      }catch(e){
+        if(/administrator/i.test(e.message))add("info","Central backup","Skipped: this access code is not an administrator code.");
+        else add("warn","Central backup","Could not read the backup list: "+e.message);
+      }
+      // 5. clock
+      if(serverTime){
+        var diffMin=Math.abs(serverTime-now.getTime())/60000;
+        if(diffMin>5)add("warn","Computer clock","This computer's clock is about "+Math.round(diffMin)+" minutes different from the server.","Correct the date and time in the computer's settings; wrong clocks can confuse reports.");
+        else add("ok","Computer clock","Matches the server.");
+      }
+      // 6. last refresh + local vs central counts
+      if(st.lastPulledAt){
+        var pulled=Date.parse(st.lastPulledAt);
+        if(!isNaN(pulled))add("info","Last refresh from central","This computer last refreshed from the central database "+ago(now.getTime()-pulled)+".");
+      }
+      if(summary&&typeof members!=="undefined"&&Array.isArray(members)){
+        var lm=members.length;
+        if(lm!==Number(summary.members))add("info","Member count","Central holds "+summary.members+" active members; this computer shows "+lm+". This is usually just unsaved or archived changes: press Refresh before editing.");
+      }
+    }
+    // 7. local backup (works without the access code)
+    try{
+      if(typeof lastBackupDate==="undefined"||!lastBackupDate){
+        if(window.innerWidth<=768)add("info","Local backup (this device)","No backup has been downloaded from this phone or tablet. Monthly backups are made from the main computer.");
+        else add("bad","Local backup (this computer)","No backup file has been downloaded from this computer yet.","Click Download Backup on the Dashboard and keep the file in the handover folder, with a second copy held by the Secretary.");
+      }else{
+        var d=Math.floor((now.getTime()-new Date(lastBackupDate).getTime())/86400000);
+        var dl="Last downloaded "+d+" day"+(d===1?"":"s")+" ago ("+fmt(new Date(lastBackupDate))+").";
+        if(d<=35)add("ok","Local backup (this computer)",dl);
+        else if(d<=50)add("warn","Local backup (this computer)",dl+" The plan is one every month.","Click Download Backup on the Dashboard and save the file to the handover folder.");
+        else add("bad","Local backup (this computer)",dl+" It is overdue.","Click Download Backup on the Dashboard and save the file to the handover folder.");
+      }
+    }catch(e){add("warn","Local backup (this computer)","Could not read the backup date.");}
+    add("info","Rally Manager version","V8.9.15");
+
+    // render
+    var bad=rows.filter(function(r){return r.level==="bad";}).length;
+    var warn=rows.filter(function(r){return r.level==="warn";}).length;
+    var icon={ok:"✅",warn:"⚠️",bad:"🚨",info:"ℹ️"};
+    var col={ok:"#28a745",warn:"#e0a800",bad:"#dc3545",info:"#6c757d"};
+    var bg={ok:"#f6fbf7",warn:"#fffaf0",bad:"#fff5f5",info:"#f7f8fa"};
+    host.innerHTML=rows.map(function(r){
+      return '<div style="border-left:6px solid '+col[r.level]+';background:'+bg[r.level]+';padding:10px 12px;margin:0 0 8px 0;border-radius:6px;">'+
+        '<div style="font-weight:700;">'+icon[r.level]+' '+esc(r.title)+'</div>'+
+        (r.detail?'<div style="margin-top:3px;">'+esc(r.detail)+'</div>':'')+
+        (r.fix?'<div style="margin-top:5px;color:#7a3b00;"><strong>What to do:</strong> '+esc(r.fix)+'</div>':'')+
+        '</div>';
+    }).join("");
+    if(bad){sum.style.background="#f8d7da";sum.style.color="#721c24";sum.textContent="🚨 "+bad+" problem"+(bad===1?"":"s")+(warn?" and "+warn+" warning"+(warn===1?"":"s"):"")+((bad+warn)===1?" needs":" need")+" attention";}
+    else if(warn){sum.style.background="#fff3cd";sum.style.color="#856404";sum.textContent="⚠️ "+warn+" warning"+(warn===1?"":"s")+" to look at";}
+    else{sum.style.background="#d4edda";sum.style.color="#155724";sum.textContent="✅ Everything looks healthy";}
+    var whenEl=document.getElementById("scWhen");if(whenEl)whenEl.textContent="Checked "+fmt(now);
+    lastReport="Rally system check, "+fmt(now)+"\n"+sum.textContent+"\n\n"+rows.map(function(r){return "["+r.level.toUpperCase()+"] "+r.title+": "+r.detail+(r.fix?" | What to do: "+r.fix:"");}).join("\n");
+    if(btn){btn.disabled=false;btn.textContent="🔄 Run check again";}
+  }
+  window.runSystemCheck=function(){runCheck().catch(function(e){var h=document.getElementById("scSummary");if(h){h.style.background="#f8d7da";h.style.color="#721c24";h.textContent="The check itself failed: "+e.message;}var b=document.getElementById("scRunBtn");if(b){b.disabled=false;b.textContent="🔄 Run check again";}});};
+  window.copySystemCheck=function(){
+    if(!lastReport){alert("Run the check first.");return;}
+    function fallback(){var ta=document.createElement("textarea");ta.value=lastReport;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");alert("Report copied.");}catch(e){alert("Could not copy automatically.");}document.body.removeChild(ta);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastReport).then(function(){alert("Report copied.");},fallback);}else fallback();
+  };
 })();
 </script>
 
