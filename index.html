@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.25 — System Check</title>
+<title>Caravan Club Rally Manager V8.9.28 — System Check</title>
   <style>
     * {
       box-sizing: border-box;
@@ -975,7 +975,7 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.25 — System Check:</strong>
+<strong>V8.9.28 — System Check:</strong>
     <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
@@ -1667,14 +1667,7 @@ THE SOFTWARE.
           <label style="margin-right: 15px;">
             <input type="radio" name="viewFilter" value="attending" onchange="filterAttendeeView()"> Show Only Attending
           </label>
-          <label>
-            <input type="radio" name="viewFilter" value="printChecklist" onchange="filterAttendeeView()"> Print Checklist (No Fees)
-          </label>
-          <div style="margin-top:14px;">
-            <button id="printChecklistBtn" type="button" class="btn-primary" onclick="printSelectedAttendanceChecklist()" style="font-size:1.05em; padding:11px 24px; font-weight:bold;">
-              🖨️ PRINT ATTENDEES CHECKLIST
-            </button>
-          </div>
+          <button type="button" class="btn-primary" onclick="printAttendingList()" style="margin-left: 10px; padding: 8px 18px;">🖨️ Print Attending List</button>
         </div>
 
         <h3>Member Response / Attendance</h3>
@@ -1730,38 +1723,6 @@ THE SOFTWARE.
 
         <!-- V8.9.20: rally fee totals (replaces the old Attendance Report tab) -->
         <div id="attendeeFeeTotals" style="margin-top: 12px; background: #f0f8ff; padding: 15px; border-radius: 6px; border-left: 4px solid #1f4fa8; display: none;"></div>
-
-        <!-- Contact Attendees Panel (Attendees Section) -->
-        <div style="margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #1f4fa8;">
-          <h3 style="margin: 0 0 12px 0; color: #1f4fa8;">📬 Contact Attendees</h3>
-          <p style="margin: 0 0 14px 0; font-size: 0.95em; color: #555;">Send a message to all members attending this rally.</p>
-          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-            <button onclick="openEmail('attendees','to')" style="background: #1f4fa8; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 1em;">
-              📧 Email (To)
-            </button>
-            <button onclick="openEmail('attendees','bcc')" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 1em;">
-              📧 Email (BCC)
-            </button>
-            <button onclick="copyMobiles('attendees')" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 1em;">
-              📱 Copy Mobile Numbers
-            </button>
-          </div>
-          <div id="attendeeContactInfo" style="font-size: 0.88em; color: #555;"></div>
-          <div id="attendeeMobileBox" style="display:none; margin-top: 12px; background: #f0f8ff; padding: 12px; border-radius: 6px;">
-            <p style="margin: 0 0 6px 0; font-weight: bold; color: #1f4fa8;">📱 Mobile Numbers — tap/click to select all, then copy:</p>
-            <textarea id="attendeeMobileText" onclick="this.select()" readonly style="width: 100%; min-height: 80px; font-family: monospace; font-size: 1em; border: 1px solid #ccc; border-radius: 4px; padding: 8px; box-sizing: border-box; resize: vertical;"></textarea>
-            <button onclick="copyTextArea('attendeeMobileText', this)" style="margin-top: 8px; background: #28a745; color: white; border: none; padding: 6px 16px; border-radius: 4px; cursor: pointer;">Copy to Clipboard</button>
-          </div>
-        </div>
-
-        <!-- Follow-Up Non-Responders Panel (Attendees Section) -->
-        <div style="margin-top: 20px; background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #856404;">
-          <h3 style="margin: 0 0 12px 0; color: #856404;">⏳ Follow-Up: No Response Yet</h3>
-          <p style="margin: 0 0 14px 0; font-size: 0.95em; color: #856404;">Contact members who have not recorded YES, MAYBE or NO (shown in yellow above).</p>
-          <button onclick="emailNoResponseFromAttendees()" style="background: #FF9800; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 1em; font-weight: bold;">
-            📧 BCC Email (No Response Only)
-          </button>
-        </div>
 
       </div>
     </section>
@@ -1933,6 +1894,17 @@ THE SOFTWARE.
       <div id="yearlyTotals"></div>
       <div style="margin-top: 20px;">
         <button onclick="window.print()" class="btn-secondary">🖨️ Print Report</button>
+      </div>
+
+      <div id="yearlyMemberGridBox" class="no-print" style="margin-top: 35px; display: none;">
+        <h3 id="yearlyMemberGridHeader"></h3>
+        <p class="helpText">Each member's park fee, other expenses and total for every rally that has fees entered. Fees actually entered only; no averages are added. A dash means the member attended but no fee is entered.</p>
+        <div class="tableWrapper" style="overflow-x: auto;">
+          <table id="yearlyMemberGrid"></table>
+        </div>
+        <div style="margin-top: 15px;">
+          <button onclick="printYearlyMemberGrid()" class="btn-primary">🖨️ Print Expense Grid</button>
+        </div>
       </div>
     </section>
 
@@ -3722,24 +3694,10 @@ notes: m.notes || "",
         notesDiv.style.display = "none";
       }
       
-      // Reset contact panel when rally changes
-      const infoEl = document.getElementById('attendeeContactInfo');
-      const mobileBox = document.getElementById('attendeeMobileBox');
-      if (infoEl) infoEl.innerHTML = '';
-      if (mobileBox) mobileBox.style.display = 'none';
-      
       // Reset view filter to "Show All Members" when changing rallies
       const allMembersRadio = document.querySelector('input[name="viewFilter"][value="all"]');
       if (allMembersRadio) {
         allMembersRadio.checked = true;
-      }
-      
-      // Hide the whole Print Checklist action when changing rallies.
-      // Do not hide the button itself, otherwise selecting Print Checklist later
-      // can reveal the panel while the button remains display:none.
-      const printAction = document.getElementById("printChecklistAction");
-      if (printAction) {
-        printAction.style.display = 'none';
       }
       
       // Initialize response arrays if needed
@@ -3966,6 +3924,8 @@ notes: m.notes || "",
       });
 
       updateAttendeeSummary(rallyId);
+      // Keep the chosen view (All / Only Attending) after the table is redrawn.
+      filterAttendeeView();
     }
 
     function toggleAttendee(memberId, rallyId, type) {
@@ -4330,353 +4290,75 @@ notes: m.notes || "",
       });
     }
 
-    function printSelectedAttendanceChecklist() {
-      const rallySelect = document.getElementById("attendeeRally");
-      const rallyId = rallySelect ? parseInt(rallySelect.value) : 0;
-      if (!rallyId) {
-        alert("Please select a rally first.");
-        return;
-      }
-      const selectedRally = rallies.find(r => String(r.id) === String(rallyId));
-      if (!selectedRally) {
-        alert("The selected rally could not be found. Please select it again.");
-        return;
-      }
-      try {
-        printAttendanceChecklist(selectedRally);
-      } catch (error) {
-        console.error("Attendance checklist error:", error);
-        alert("The checklist could not be prepared: " + (error && error.message ? error.message : "unknown error"));
-      }
+    // V8.9.28: print the members attending (YES) with deposit, fees and totals.
+    function printAttendingList() {
+      const rallyId = parseInt(document.getElementById("attendeeRally").value);
+      const rally = rallies.find(r => r.id === rallyId);
+      if (!rally) { alert("Please select a rally first."); return; }
+      const list = attendees[rallyId] || [];
+      const depositsRequired = rally.depositRequired !== false;
+      const clubName = clubSettings.name || 'Carefree Caravaneers Club of SA Inc';
+      let parkTotal = 0, otherTotal = 0, vans = 0, people = 0, rowsHtml = '';
+      members.forEach(m => {
+        const a = list.find(x => x.memberId === m.id);
+        if (!a) return;
+        const park = parseFloat(a.parkFee) || 0;
+        const other = parseFloat(a.otherFee) || 0;
+        parkTotal += park; otherTotal += other;
+        vans++; people += parseInt(m.adult) || 0;
+        let dep = 'Not required';
+        if (depositsRequired) {
+          dep = a.depositPaid === true
+            ? 'Paid' + (a.depositConfirmedAt ? ' ' + new Date(a.depositConfirmedAt).toLocaleDateString('en-AU') : '')
+            : 'Not paid';
+        }
+        const money = v => v ? '$' + Math.round(v) : '';
+        rowsHtml += `<tr><td>${vans}</td><td>${escapeHtml(m.name)}</td><td>${escapeHtml(dep)}</td><td class="n">${money(park)}</td><td class="n">${money(other)}</td><td class="n">${money(park + other)}</td></tr>`;
+      });
+      if (!vans) { alert("No members are marked YES for this rally."); return; }
+      const html = `<!DOCTYPE html><html><head><title>Attending - ${escapeHtml(rally.name)}</title>
+        <script>window.onload = function() { window.print(); };<\/script>
+        <style>
+          @page { size: A4 portrait; margin: 14mm; }
+          body { font-family: Arial, sans-serif; font-size: 10pt; }
+          h1 { font-size: 15pt; margin: 0 0 2px 0; color: #1f4fa8; }
+          h2 { font-size: 11pt; margin: 0 0 4px 0; font-weight: normal; }
+          p { margin: 2px 0 10px 0; }
+          table { border-collapse: collapse; width: 100%; }
+          th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
+          th { background: #e6edf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          td.n, th.n { text-align: right; }
+          tr { page-break-inside: avoid; }
+          tfoot td { font-weight: bold; background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        </style></head><body>
+        <h1>${escapeHtml(rally.name)} - Attending</h1>
+        <h2>${escapeHtml(clubName)}</h2>
+        <p>${formatDate(rally.start)} to ${formatDate(rally.finish)} &nbsp;|&nbsp; Vans: ${vans} &nbsp;|&nbsp; Members: ${people}</p>
+        <table>
+          <thead><tr><th>#</th><th>Member Name</th><th>Deposit</th><th class="n">Park Fee</th><th class="n">Other Fee</th><th class="n">Total</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot><tr><td colspan="3">Totals (fees entered)</td><td class="n">$${Math.round(parkTotal)}</td><td class="n">$${Math.round(otherTotal)}</td><td class="n">$${Math.round(parkTotal + otherTotal)}</td></tr></tfoot>
+        </table></body></html>`;
+      const w = window.open('', '_blank');
+      if (!w) { alert("The print window was blocked. Please allow pop-ups for this page."); return; }
+      w.document.open(); w.document.write(html); w.document.close();
     }
 
     function filterAttendeeView() {
       const rallyId = parseInt(document.getElementById("attendeeRally").value);
       if (!rallyId) return;
-      
       const filter = document.querySelector('input[name="viewFilter"]:checked').value;
       const table = document.getElementById("attendeeCheckboxTable");
+      // Show All = every member; Show Only Attending = YES members only.
+      // The same table (deposit, park fee, other fee, total) is used for both.
       const rows = table.querySelectorAll('tr');
-      const printBtn = document.getElementById('printChecklistBtn');
-      const printAction = document.getElementById('printChecklistAction');
-      
-      if (filter === 'printChecklist') {
-        // V8.6.5 FIX V2: show and wire the print action FIRST.
-        // This guarantees the button is visible even if checklist rendering hits an error.
-        if (printAction) printAction.style.display = 'block';
-        if (printBtn) {
-          printBtn.style.display = 'inline-block';
-          printBtn.onclick = function() {
-            const selectedRally = rallies.find(r => r.id === rallyId);
-            if (!selectedRally) { alert('Please select a rally first.'); return; }
-            printAttendanceChecklist(selectedRally);
-          };
-        }
-        // Show print checklist view - hide fee columns
-        generatePrintChecklist(rallyId);
-      } else {
-        // Hide print button if it exists
-        if (printBtn) printBtn.onclick = printSelectedAttendanceChecklist;
-        if (printAction) printAction.style.display = 'none';
-        
-        // Reload normal view to restore fee columns if coming from print view
-        const currentFilter = document.querySelector('input[name="viewFilter"]:checked').value;
-        if (table.querySelector('tr').children.length <= 4) {
-          // We're in print view format, reload normal view
-          loadAttendeeCheckboxList();
-        }
-        
-        // Normal view - show/hide rows based on filter
-        // Skip header row (index 0)
-        for (let i = 1; i < rows.length; i++) {
-          const yesCheckbox = rows[i].querySelector('input[id^="attend_yes_"]');
-          if (yesCheckbox) {
-            if (filter === 'attending') {
-              // Show confirmed YES only; MAYBE is not attending/park count.
-              rows[i].style.display = yesCheckbox.checked ? '' : 'none';
-            } else {
-              // Show all rows
-              rows[i].style.display = '';
-            }
-          }
+      for (let i = 1; i < rows.length; i++) {
+        const yesCheckbox = rows[i].querySelector('input[id^="attend_yes_"]');
+        if (yesCheckbox) {
+          rows[i].style.display = (filter === 'attending' && !yesCheckbox.checked) ? 'none' : '';
         }
       }
     }
-
-    function generatePrintChecklist(rallyId) {
-      const rally = rallies.find(r => r.id === rallyId);
-      if (!rally) return;
-
-      const table = document.getElementById("attendeeCheckboxTable");
-      const attendeeList = attendees[rallyId] || [];
-      const maybeList = maybeAttending[rallyId] || [];
-      const notAttendingList = notAttending[rallyId] || [];
-      const yesIds = attendeeList.map(a => a.memberId);
-
-      let html = `
-        <tr style="background:#1f4fa8;color:white;">
-          <th style="width:60px;text-align:center;">YES</th>
-          <th style="width:70px;text-align:center;">MAYBE</th>
-          <th style="width:60px;text-align:center;">NO</th>
-          <th style="text-align:left;">Member Name</th>
-          <th style="width:240px;text-align:left;">Actual Attendance / Notes</th>
-        </tr>`;
-
-      members.forEach(m => {
-        const yes = yesIds.includes(m.id);
-        const maybe = maybeList.includes(m.id);
-        const no = notAttendingList.includes(m.id);
-        const noResponse = !yes && !maybe && !no;
-        const rowStyle = noResponse
-          ? 'background:#fff3cd;-webkit-print-color-adjust:exact;print-color-adjust:exact;'
-          : 'background:#fff;';
-
-        html += `
-          <tr style="${rowStyle}border-bottom:1px solid #ddd;">
-            <td style="text-align:center;font-size:20px;padding:10px;">${yes ? '☑' : '☐'}</td>
-            <td style="text-align:center;font-size:20px;padding:10px;">${maybe ? '☑' : '☐'}</td>
-            <td style="text-align:center;font-size:20px;padding:10px;">${no ? '☑' : '☐'}</td>
-            <td style="text-align:left;padding:10px;">${escapeHtml(m.name || '')}</td>
-            <td style="border-left:1px solid #ddd;padding:10px;"></td>
-          </tr>`;
-      });
-
-      const noResponseCount = members.filter(m =>
-        !yesIds.includes(m.id) && !maybeList.includes(m.id) && !notAttendingList.includes(m.id)
-      ).length;
-
-      html += `
-        <tr style="background:#f0f0f0;font-weight:bold;">
-          <td colspan="5" style="padding:10px;">YES: ${attendeeList.length} &nbsp; | &nbsp; MAYBE: ${maybeList.length} &nbsp; | &nbsp; NO: ${notAttendingList.length} &nbsp; | &nbsp; No Response: ${noResponseCount}</td>
-        </tr>`;
-
-      table.innerHTML = html;
-
-      const action = document.getElementById('printChecklistAction');
-      const printBtn = document.getElementById('printChecklistBtn');
-      if (action) action.style.display = 'block';
-      if (printBtn) {
-        printBtn.style.display = 'inline-block';
-        printBtn.onclick = function() { printAttendanceChecklist(rally); };
-      }
-    }
-
-    function printAttendanceChecklist(rally) {
-      if (!rally) {
-        alert("Please select a rally first.");
-        return;
-      }
-
-      const attendeeList = attendees[rally.id] || [];
-      const maybeList = maybeAttending[rally.id] || [];
-      const noList = notAttending[rally.id] || [];
-      const yesIds = attendeeList.map(a => a.memberId);
-
-      let rows = "";
-      members.forEach(member => {
-        const yes = yesIds.includes(member.id);
-        const maybe = maybeList.includes(member.id);
-        const no = noList.includes(member.id);
-        const noResponse = !yes && !maybe && !no;
-        rows += `<tr${noResponse ? ' class="noResponseRow"' : ''}>
-          <td style="text-align:center;font-size:17px;">${yes ? 'X' : ''}</td>
-          <td style="text-align:center;font-size:17px;">${maybe ? 'X' : ''}</td>
-          <td style="text-align:center;font-size:17px;">${no ? 'X' : ''}</td>
-          <td>${escapeHtml(member.name || '')}</td>
-          <td style="height:28px;"></td>
-        </tr>`;
-      });
-
-      const title = escapeHtml(rally.name || "Selected Rally");
-      const start = rally.start ? formatDate(rally.start) : "";
-      const finish = rally.finish ? formatDate(rally.finish) : "";
-
-      const printMarkup = `
-        <div class="screenPrintControls">
-          <button id="attendanceChecklistPrintNowBtn" type="button">🖨️ PRINT NOW</button>
-          <button id="attendanceChecklistCloseBtn" type="button">Close Checklist</button>
-          <label class="fitOnePageOption"><input id="attendanceChecklistFitOnePage" type="checkbox" checked> Fit checklist onto one page</label>
-          <span>If the print panel does not open, press <strong>Ctrl+P</strong>.</span>
-        </div>
-        <h1>Rally Attendance Checklist</h1>
-        <div class="meta"><strong>${title}</strong>${start ? `<br>${start}${finish ? ` to ${finish}` : ''}` : ''}</div>
-        <table><thead><tr>
-          <th>YES</th><th>MAYBE</th><th>NO</th><th>Member Name</th><th>Actual Attendance / Notes</th>
-        </tr></thead><tbody>${rows}</tbody></table>
-        <div class="note">Yellow = no response recorded. MAYBE remains separate from NO.</div>`;
-
-      // Print from the current document so local-file browsers do not need to
-      // allow a pop-up or permit printing from a hidden frame.
-      const oldArea = document.getElementById("attendanceChecklistPrintArea");
-      const oldStyle = document.getElementById("attendanceChecklistPrintStyle");
-      if (oldArea) oldArea.remove();
-      if (oldStyle) oldStyle.remove();
-
-      const printStyle = document.createElement("style");
-      printStyle.id = "attendanceChecklistPrintStyle";
-      printStyle.textContent = `
-        #attendanceChecklistPrintArea {
-          display:block;
-          position:fixed;
-          inset:0;
-          z-index:100000;
-          overflow:auto;
-          box-sizing:border-box;
-          padding:24px;
-          color:#111;
-          background:#fff;
-          font-family:Arial,sans-serif;
-        }
-        #attendanceChecklistPrintArea .screenPrintControls {
-          position:sticky;
-          top:0;
-          z-index:2;
-          display:flex;
-          align-items:center;
-          gap:12px;
-          flex-wrap:wrap;
-          margin:-24px -24px 20px;
-          padding:14px 24px;
-          background:#e8eef8;
-          border-bottom:1px solid #b7c8df;
-        }
-        #attendanceChecklistPrintArea .screenPrintControls button {
-          border:0;
-          border-radius:6px;
-          padding:11px 20px;
-          cursor:pointer;
-          font-size:16px;
-          font-weight:bold;
-        }
-        #attendanceChecklistPrintNowBtn { background:#1f4fa8; color:#fff; }
-        #attendanceChecklistCloseBtn { background:#6c757d; color:#fff; }
-        #attendanceChecklistPrintArea .fitOnePageOption {
-          display:inline-flex;
-          align-items:center;
-          gap:6px;
-          padding:8px 10px;
-          border:1px solid #9fb4d1;
-          border-radius:6px;
-          background:#fff;
-          font-weight:bold;
-        }
-        #attendanceChecklistPrintArea h1 { color:#1f4fa8; font-size:24px; margin:0 0 6px; }
-        #attendanceChecklistPrintArea .meta { margin-bottom:14px; font-size:14px; }
-        #attendanceChecklistPrintArea table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
-        #attendanceChecklistPrintArea th,
-        #attendanceChecklistPrintArea td { border:1px solid #596273; padding:7px; }
-        #attendanceChecklistPrintArea th { background:#1f4fa8; color:#fff; }
-        #attendanceChecklistPrintArea tr.noResponseRow > td { background:#fff3cd; }
-        #attendanceChecklistPrintArea tbody tr:nth-child(even):not(.noResponseRow) > td { background:#f3f6fa; }
-        #attendanceChecklistPrintArea th:nth-child(1),
-        #attendanceChecklistPrintArea td:nth-child(1),
-        #attendanceChecklistPrintArea th:nth-child(2),
-        #attendanceChecklistPrintArea td:nth-child(2),
-        #attendanceChecklistPrintArea th:nth-child(3),
-        #attendanceChecklistPrintArea td:nth-child(3) { width:8%; text-align:center; }
-        #attendanceChecklistPrintArea th:nth-child(4),
-        #attendanceChecklistPrintArea td:nth-child(4) { width:41%; text-align:left; }
-        #attendanceChecklistPrintArea th:nth-child(5),
-        #attendanceChecklistPrintArea td:nth-child(5) { width:35%; text-align:left; }
-        #attendanceChecklistPrintArea .note { margin-top:10px; font-size:12px; }
-        @media print {
-          @page { size:A4 portrait; margin:12mm; }
-          body.printingAttendanceChecklist > * { display:none !important; }
-          body.printingAttendanceChecklist > #attendanceChecklistPrintArea {
-            display:block !important;
-            position:static !important;
-            width:auto !important;
-            margin:0 !important;
-            padding:0 !important;
-            color:#111 !important;
-            background:#fff !important;
-            font-family:Arial,sans-serif !important;
-          }
-          #attendanceChecklistPrintArea h1 { color:#1f4fa8 !important; font-size:20px; margin:0 0 5px; }
-          #attendanceChecklistPrintArea .meta { margin-bottom:12px; font-size:12px; }
-          #attendanceChecklistPrintArea table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:11px; border:2px solid #374151 !important; }
-          #attendanceChecklistPrintArea th,
-          #attendanceChecklistPrintArea td { border:1.25px solid #596273 !important; padding:6px 7px !important; }
-          #attendanceChecklistPrintArea th { background:#1f4fa8 !important; color:#fff !important; border:1.25px solid #374151 !important; }
-          #attendanceChecklistPrintArea tr.noResponseRow > td { background:#fff3cd !important; }
-          #attendanceChecklistPrintArea tbody tr:nth-child(even):not(.noResponseRow) > td { background:#f3f6fa !important; }
-          #attendanceChecklistPrintArea th:nth-child(1),
-          #attendanceChecklistPrintArea td:nth-child(1),
-          #attendanceChecklistPrintArea th:nth-child(2),
-          #attendanceChecklistPrintArea td:nth-child(2),
-          #attendanceChecklistPrintArea th:nth-child(3),
-          #attendanceChecklistPrintArea td:nth-child(3) { width:8% !important; text-align:center !important; }
-          #attendanceChecklistPrintArea th:nth-child(4),
-          #attendanceChecklistPrintArea td:nth-child(4) { width:41% !important; text-align:left !important; }
-          #attendanceChecklistPrintArea th:nth-child(5),
-          #attendanceChecklistPrintArea td:nth-child(5) { width:35% !important; text-align:left !important; }
-          #attendanceChecklistPrintArea .note { margin-top:8px; font-size:10px; }
-          #attendanceChecklistPrintArea .screenPrintControls { display:none !important; }
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea h1 {
-            font-size:16px !important;
-            margin-bottom:2px !important;
-          }
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea .meta {
-            margin-bottom:6px !important;
-            font-size:9px !important;
-            line-height:1.05 !important;
-          }
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea table {
-            font-size:8pt !important;
-          }
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea th,
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea td {
-            height:16px !important;
-            min-height:0 !important;
-            padding:2px 4px !important;
-            font-size:8pt !important;
-            line-height:1.05 !important;
-          }
-          body.fitAttendanceChecklist #attendanceChecklistPrintArea .note {
-            margin-top:4px !important;
-            font-size:8px !important;
-          }
-          #attendanceChecklistPrintArea,
-          #attendanceChecklistPrintArea * {
-            -webkit-print-color-adjust:exact !important;
-            print-color-adjust:exact !important;
-          }
-        }`;
-
-      const printArea = document.createElement("div");
-      printArea.id = "attendanceChecklistPrintArea";
-      printArea.innerHTML = printMarkup;
-      document.head.appendChild(printStyle);
-      document.body.appendChild(printArea);
-      document.body.classList.add("printingAttendanceChecklist");
-      document.body.classList.add("fitAttendanceChecklist");
-
-      let cleaned = false;
-      const cleanupPrintArea = function() {
-        if (cleaned) return;
-        cleaned = true;
-        document.body.classList.remove("printingAttendanceChecklist");
-        document.body.classList.remove("fitAttendanceChecklist");
-        if (printArea.parentNode) printArea.remove();
-        if (printStyle.parentNode) printStyle.remove();
-      };
-      window.addEventListener("afterprint", cleanupPrintArea, { once:true });
-      document.getElementById("attendanceChecklistFitOnePage").onchange = function() {
-        document.body.classList.toggle("fitAttendanceChecklist", this.checked);
-      };
-      document.getElementById("attendanceChecklistPrintNowBtn").onclick = function() {
-        try {
-          const fitOnePage = document.getElementById("attendanceChecklistFitOnePage");
-          document.body.classList.toggle("fitAttendanceChecklist", !!(fitOnePage && fitOnePage.checked));
-          window.focus();
-          window.print();
-        } catch (error) {
-          alert("The print panel could not be opened. Please press Ctrl+P.");
-        }
-      };
-      document.getElementById("attendanceChecklistCloseBtn").onclick = cleanupPrintArea;
-    }
-
 
     // REPORTS
     function loadParkReport() {
@@ -5559,6 +5241,100 @@ notes: m.notes || "",
       showMessage("✅ Word document downloaded", "success");
     }
 
+    // V8.9.28: member-by-rally expense grid for the Yearly Summary.
+    function buildYearlyMemberGrid(year) {
+      const money = v => '$' + Math.round(v);
+      const yearRallies = rallies
+        .filter(r => r.start && new Date(r.start).getFullYear() == year)
+        .sort((a, b) => new Date(a.start) - new Date(b.start))
+        .filter(r => (attendees[r.id] || []).some(a => (parseFloat(a.parkFee) || 0) > 0 || (parseFloat(a.otherFee) || 0) > 0));
+      if (!yearRallies.length) return null;
+      const rows = [];
+      const colTotals = yearRallies.map(() => ({ park: 0, other: 0 }));
+      members.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(m => {
+        let any = false, yPark = 0, yOther = 0;
+        const cells = yearRallies.map((r, i) => {
+          const a = (attendees[r.id] || []).find(x => x.memberId === m.id);
+          if (!a) return null;
+          any = true;
+          const park = parseFloat(a.parkFee) || 0, other = parseFloat(a.otherFee) || 0;
+          colTotals[i].park += park; colTotals[i].other += other;
+          yPark += park; yOther += other;
+          return { park, other };
+        });
+        if (any) rows.push({ name: m.name, cells, yPark, yOther });
+      });
+      const gPark = colTotals.reduce((t, c) => t + c.park, 0);
+      const gOther = colTotals.reduce((t, c) => t + c.other, 0);
+      const cell = (v, tag) => `<${tag} class="n">${v}</${tag}>`;
+      const dash = v => v ? money(v) : '&ndash;';
+      let head1 = `<tr><th rowspan="2" class="nm">Member</th>`;
+      let head2 = `<tr>`;
+      yearRallies.forEach(r => {
+        head1 += `<th colspan="3" class="rh" title="${escapeHtml(r.name)}">${escapeHtml(matrixHeaderLabel(r.name))}<br><small>${formatDate(r.start)}</small></th>`;
+        head2 += `<th class="n">Park</th><th class="n">Other</th><th class="n">Total</th>`;
+      });
+      head1 += `<th colspan="3" class="rh yr">Year Total</th></tr>`;
+      head2 += `<th class="n yr">Park</th><th class="n yr">Other</th><th class="n yr">Total</th></tr>`;
+      let body = '';
+      rows.forEach(r => {
+        body += `<tr><td class="nm">${escapeHtml(r.name)}</td>`;
+        r.cells.forEach(c => {
+          if (!c) body += `<td></td><td></td><td></td>`;
+          else body += cell(dash(c.park), 'td') + cell(dash(c.other), 'td') + cell(c.park + c.other ? money(c.park + c.other) : '&ndash;', 'td');
+        });
+        body += cell(money(r.yPark), 'td').replace('class="n"', 'class="n yr"') + cell(money(r.yOther), 'td').replace('class="n"', 'class="n yr"') + `<td class="n yr"><strong>${money(r.yPark + r.yOther)}</strong></td></tr>`;
+      });
+      let foot = `<tr class="tot"><td class="nm">Totals</td>`;
+      colTotals.forEach(c => { foot += cell(money(c.park), 'td') + cell(money(c.other), 'td') + cell(money(c.park + c.other), 'td'); });
+      foot += `<td class="n yr">${money(gPark)}</td><td class="n yr">${money(gOther)}</td><td class="n yr">${money(gPark + gOther)}</td></tr>`;
+      return { html: `<thead>${head1}${head2}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`, rallyCount: yearRallies.length, memberCount: rows.length };
+    }
+
+    function renderYearlyMemberGrid(year) {
+      const box = document.getElementById("yearlyMemberGridBox");
+      const table = document.getElementById("yearlyMemberGrid");
+      const header = document.getElementById("yearlyMemberGridHeader");
+      if (!box || !table) return;
+      const grid = year ? buildYearlyMemberGrid(year) : null;
+      if (!grid) { box.style.display = "none"; table.innerHTML = ""; return; }
+      header.textContent = `Member Expenses by Rally - ${year}`;
+      table.innerHTML = grid.html;
+      table.style.fontSize = "0.88em";
+      box.style.display = "block";
+    }
+
+    function printYearlyMemberGrid() {
+      const year = document.getElementById("summaryYear").value;
+      const grid = year ? buildYearlyMemberGrid(year) : null;
+      if (!grid) { alert("Please select a year that has rally fees entered."); return; }
+      const clubName = clubSettings.name || 'Carefree Caravaneers Club of SA Inc';
+      const html = `<!DOCTYPE html><html><head><title>Member Expenses ${escapeHtml(year)}</title>
+        <script>window.onload = function() { window.print(); };<\/script>
+        <style>
+          @page { size: A4 landscape; margin: 8mm; }
+          body { font-family: Arial, sans-serif; font-size: 7pt; }
+          h1 { font-size: 13pt; margin: 0; color: #1f4fa8; }
+          h2 { font-size: 9pt; margin: 0 0 6px 0; font-weight: normal; }
+          table { border-collapse: collapse; width: 100%; }
+          th, td { border: 1px solid #999; padding: 2px 3px; text-align: left; white-space: nowrap; }
+          th { background: #e6edf7; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          td.n, th.n { text-align: right; }
+          th.nm, td.nm { text-align: left; }
+          th.rh small { font-weight: normal; }
+          .yr { background: #fff4d6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          tr { page-break-inside: avoid; }
+          tfoot td { font-weight: bold; background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          tfoot td.yr { background: #ffe9b0; }
+        </style></head><body>
+        <h1>Member Expenses by Rally - ${escapeHtml(year)}</h1>
+        <h2>${escapeHtml(clubName)} &nbsp;|&nbsp; ${grid.rallyCount} rallies &nbsp;|&nbsp; ${grid.memberCount} members &nbsp;|&nbsp; Fees entered only</h2>
+        <table>${grid.html}</table></body></html>`;
+      const w = window.open('', '_blank');
+      if (!w) { alert("The print window was blocked. Please allow pop-ups for this page."); return; }
+      w.document.open(); w.document.write(html); w.document.close();
+    }
+
     function loadYearlySummary() {
       const year = document.getElementById("summaryYear").value;
       const header = document.getElementById("summaryHeader");
@@ -5566,6 +5342,7 @@ notes: m.notes || "",
       const totals = document.getElementById("yearlyTotals");
 
       table.innerHTML = `<tr><th>Rally Name</th><th>Start</th><th>Finish</th><th>Attendees</th><th>Projected Park Fee</th><th>Projected Other</th><th>Total</th></tr>`;
+      renderYearlyMemberGrid(year);
 
       if (!year) {
         header.textContent = "";
@@ -6224,73 +6001,6 @@ notes: m.notes || "",
     }
 
     // Email members who have not responded (called from Attendees section)
-    function emailNoResponseFromAttendees() {
-      const rallyId = parseInt(document.getElementById("attendeeRally").value);
-      
-      if (!rallyId) {
-        alert("Please select a rally first!");
-        return;
-      }
-      
-      const rally = rallies.find(r => r.id == rallyId);
-      if (!rally) {
-        alert("Rally not found!");
-        return;
-      }
-      
-      const attendeeList = attendees[rallyId] || [];
-      const notAttendingList = notAttending[rallyId] || [];
-      const maybeList = maybeAttending[rallyId] || [];
-      const attendingMemberIds = attendeeList.map(a => a.memberId);
-      
-      // Find members with NO RESPONSE (not attending and not on not-attending list)
-      const noResponseMembers = members.filter(member => {
-        return !attendingMemberIds.includes(member.id) && !notAttendingList.includes(member.id) && !maybeList.includes(member.id);
-      });
-      
-      if (noResponseMembers.length === 0) {
-        alert("Great! Everyone has responded to this rally. No follow-up needed.");
-        return;
-      }
-      
-      // Get email addresses (only members who have an email)
-      const emailAddresses = noResponseMembers
-        .filter(member => member.email && member.email.trim() !== '')
-        .map(member => member.email.trim());
-      
-      if (emailAddresses.length === 0) {
-        alert(`Found ${noResponseMembers.length} member(s) with no response, but none have email addresses on file.`);
-        return;
-      }
-      
-      // Create BCC email link
-      const bccList = emailAddresses.join(',');
-      const subject = encodeURIComponent(`Rally: ${rally.name} - ${formatDate(rally.start)} to ${formatDate(rally.finish)}`);
-      const body = encodeURIComponent(`Hello everyone
-
-I am planning for the upcoming rally to ${rally.name} from ${formatDate(rally.start)} to ${formatDate(rally.finish)}.
-
-Could you please let us know if you'll be attending?
-
-Please click on the link below, add your SURNAME, tick YES or NO, then hit Submit at the bottom of the page and your response will come straight back to me for collation.
-
-Looking forward to hearing from you!
-
-Regards,
-${rally.coordinatorName}
-${clubSettings.name}`);
-      
-      const mailtoLink = `mailto:?bcc=${bccList}&subject=${subject}&body=${body}`;
-      
-      // Open email client
-      window.location.href = mailtoLink;
-      
-      // Show confirmation
-      setTimeout(() => {
-        alert(`✅ BCC Email opened for ${emailAddresses.length} member(s) who have not yet responded to this rally.\n\nMembers without email addresses were excluded.`);
-      }, 500);
-    }
-
     // DASHBOARD
     function loadDashboard() {
       document.getElementById("dashTotalMembers").textContent = membershipTotals(members);
@@ -8024,7 +7734,7 @@ function processIceBatch(send) {
         else add("bad","Local backup (this computer)",dl+" It is overdue.","Click Download Backup on the Dashboard and save the file to the handover folder.");
       }
     }catch(e){add("warn","Local backup (this computer)","Could not read the backup date.");}
-    add("info","Rally Manager version","V8.9.25");
+    add("info","Rally Manager version","V8.9.28");
 
     // render
     var bad=rows.filter(function(r){return r.level==="bad";}).length;
