@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.28 — System Check</title>
+<title>Caravan Club Rally Manager V8.9.29 — System Check</title>
   <style>
     * {
       box-sizing: border-box;
@@ -975,7 +975,7 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.28 — System Check:</strong>
+<strong>V8.9.29 — System Check:</strong>
     <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
@@ -4290,7 +4290,7 @@ notes: m.notes || "",
       });
     }
 
-    // V8.9.28: print the members attending (YES) with deposit, fees and totals.
+    // V8.9.29: print the members attending (YES) with deposit, fees and totals.
     function printAttendingList() {
       const rallyId = parseInt(document.getElementById("attendeeRally").value);
       const rally = rallies.find(r => r.id === rallyId);
@@ -5241,7 +5241,7 @@ notes: m.notes || "",
       showMessage("✅ Word document downloaded", "success");
     }
 
-    // V8.9.28: member-by-rally expense grid for the Yearly Summary.
+    // V8.9.29: member-by-rally expense grid for the Yearly Summary.
     function buildYearlyMemberGrid(year) {
       const money = v => '$' + Math.round(v);
       const yearRallies = rallies
@@ -5266,29 +5266,39 @@ notes: m.notes || "",
       });
       const gPark = colTotals.reduce((t, c) => t + c.park, 0);
       const gOther = colTotals.reduce((t, c) => t + c.other, 0);
-      const cell = (v, tag) => `<${tag} class="n">${v}</${tag}>`;
       const dash = v => v ? money(v) : '&ndash;';
-      let head1 = `<tr><th rowspan="2" class="nm">Member</th>`;
-      let head2 = `<tr>`;
+      // One column per rally; each member is a group of three lines: Park, Other, Total.
+      let head = `<tr><th class="nm">Member</th><th class="lb"></th>`;
       yearRallies.forEach(r => {
-        head1 += `<th colspan="3" class="rh" title="${escapeHtml(r.name)}">${escapeHtml(matrixHeaderLabel(r.name))}<br><small>${formatDate(r.start)}</small></th>`;
-        head2 += `<th class="n">Park</th><th class="n">Other</th><th class="n">Total</th>`;
+        head += `<th class="rh" title="${escapeHtml(r.name)}">${escapeHtml(matrixHeaderLabel(r.name))}<br><small>${formatDate(r.start)}</small></th>`;
       });
-      head1 += `<th colspan="3" class="rh yr">Year Total</th></tr>`;
-      head2 += `<th class="n yr">Park</th><th class="n yr">Other</th><th class="n yr">Total</th></tr>`;
+      head += `<th class="rh yr">Year Total</th></tr>`;
       let body = '';
       rows.forEach(r => {
-        body += `<tr><td class="nm">${escapeHtml(r.name)}</td>`;
-        r.cells.forEach(c => {
-          if (!c) body += `<td></td><td></td><td></td>`;
-          else body += cell(dash(c.park), 'td') + cell(dash(c.other), 'td') + cell(c.park + c.other ? money(c.park + c.other) : '&ndash;', 'td');
-        });
-        body += cell(money(r.yPark), 'td').replace('class="n"', 'class="n yr"') + cell(money(r.yOther), 'td').replace('class="n"', 'class="n yr"') + `<td class="n yr"><strong>${money(r.yPark + r.yOther)}</strong></td></tr>`;
+        const line = (label, pick, cls, tag) => {
+          let h = `<tr class="${cls}">`;
+          if (label === 'Park') h += `<td class="nm" rowspan="3">${escapeHtml(r.name)}</td>`;
+          h += `<td class="lb">${label}</td>`;
+          r.cells.forEach(c => { h += c ? `<td class="n">${tag(dash(pick(c)))}</td>` : `<td></td>`; });
+          return h;
+        };
+        const plain = x => x, bold = x => `<strong>${x}</strong>`;
+        body += `<tbody class="mg">` +
+          line('Park', c => c.park, 'l1', plain) + `<td class="n yr">${money(r.yPark)}</td></tr>` +
+          line('Other', c => c.other, 'l2', plain) + `<td class="n yr">${money(r.yOther)}</td></tr>` +
+          line('Total', c => c.park + c.other, 'l3', bold) + `<td class="n yr"><strong>${money(r.yPark + r.yOther)}</strong></td></tr>` +
+          `</tbody>`;
       });
-      let foot = `<tr class="tot"><td class="nm">Totals</td>`;
-      colTotals.forEach(c => { foot += cell(money(c.park), 'td') + cell(money(c.other), 'td') + cell(money(c.park + c.other), 'td'); });
-      foot += `<td class="n yr">${money(gPark)}</td><td class="n yr">${money(gOther)}</td><td class="n yr">${money(gPark + gOther)}</td></tr>`;
-      return { html: `<thead>${head1}${head2}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`, rallyCount: yearRallies.length, memberCount: rows.length };
+      const fl = (label, vals, yv, cls) => {
+        let h = `<tr class="${cls}">`;
+        if (label === 'Park') h += `<td class="nm" rowspan="3">Totals</td>`;
+        h += `<td class="lb">${label}</td>`;
+        vals.forEach(v => { h += `<td class="n">${money(v)}</td>`; });
+        return h + `<td class="n yr">${money(yv)}</td></tr>`;
+      };
+      const foot = fl('Park', colTotals.map(c => c.park), gPark, 'l1') + fl('Other', colTotals.map(c => c.other), gOther, 'l2') +
+        fl('Total', colTotals.map(c => c.park + c.other), gPark + gOther, 'l3');
+      return { html: `<thead>${head}</thead>${body}<tfoot>${foot}</tfoot>`, rallyCount: yearRallies.length, memberCount: rows.length };
     }
 
     function renderYearlyMemberGrid(year) {
@@ -5300,8 +5310,12 @@ notes: m.notes || "",
       if (!grid) { box.style.display = "none"; table.innerHTML = ""; return; }
       header.textContent = `Member Expenses by Rally - ${year}`;
       table.innerHTML = grid.html;
-      table.style.fontSize = "0.88em";
+      table.style.fontSize = "0.9em";
       box.style.display = "block";
+      table.querySelectorAll('tr.l3 td').forEach(td => { td.style.borderBottom = '2px solid #b8c4d6'; });
+      table.querySelectorAll('td.lb').forEach(td => { td.style.color = '#666'; td.style.fontSize = '0.85em'; });
+      table.querySelectorAll('td.nm').forEach(td => { td.style.fontWeight = '700'; td.style.verticalAlign = 'middle'; });
+      table.querySelectorAll('.yr').forEach(td => { td.style.background = '#fff4d6'; });
     }
 
     function printYearlyMemberGrid() {
@@ -5313,19 +5327,22 @@ notes: m.notes || "",
         <script>window.onload = function() { window.print(); };<\/script>
         <style>
           @page { size: A4 landscape; margin: 8mm; }
-          body { font-family: Arial, sans-serif; font-size: 7pt; }
+          body { font-family: Arial, sans-serif; font-size: 8pt; }
           h1 { font-size: 13pt; margin: 0; color: #1f4fa8; }
           h2 { font-size: 9pt; margin: 0 0 6px 0; font-weight: normal; }
           table { border-collapse: collapse; width: 100%; }
-          th, td { border: 1px solid #999; padding: 2px 3px; text-align: left; white-space: nowrap; }
-          th { background: #e6edf7; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          td.n, th.n { text-align: right; }
-          th.nm, td.nm { text-align: left; }
+          th, td { padding: 1px 4px; text-align: left; white-space: nowrap; border-left: 1px solid #aaa; border-right: 1px solid #aaa; }
+          th { background: #e6edf7; text-align: center; border: 1px solid #999; padding: 3px 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          td.n { text-align: right; }
+          td.nm { font-weight: bold; vertical-align: middle; white-space: normal; border-bottom: 1px solid #999; }
+          td.lb { color: #555; font-size: 7pt; }
           th.rh small { font-weight: normal; }
           .yr { background: #fff4d6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          tr { page-break-inside: avoid; }
+          tr.l3 td { border-bottom: 1px solid #999; }
+          tbody.mg { page-break-inside: avoid; }
           tfoot td { font-weight: bold; background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           tfoot td.yr { background: #ffe9b0; }
+          thead { display: table-header-group; }
         </style></head><body>
         <h1>Member Expenses by Rally - ${escapeHtml(year)}</h1>
         <h2>${escapeHtml(clubName)} &nbsp;|&nbsp; ${grid.rallyCount} rallies &nbsp;|&nbsp; ${grid.memberCount} members &nbsp;|&nbsp; Fees entered only</h2>
@@ -7734,7 +7751,7 @@ function processIceBatch(send) {
         else add("bad","Local backup (this computer)",dl+" It is overdue.","Click Download Backup on the Dashboard and save the file to the handover folder.");
       }
     }catch(e){add("warn","Local backup (this computer)","Could not read the backup date.");}
-    add("info","Rally Manager version","V8.9.28");
+    add("info","Rally Manager version","V8.9.29");
 
     // render
     var bad=rows.filter(function(r){return r.level==="bad";}).length;
