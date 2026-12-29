@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Rally Manager">
   <meta name="mobile-web-app-capable" content="yes">
-<title>Caravan Club Rally Manager V8.9.29 — System Check</title>
+<title>Caravan Club Rally Manager V8.9.30 — System Check</title>
   <style>
     * {
       box-sizing: border-box;
@@ -949,7 +949,7 @@ THE SOFTWARE.
   <div id="centralDbBar" class="no-print" style="max-width:1400px;margin:10px auto;padding:10px 14px;background:#eef8f0;border:1px solid #b7d8bd;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
     <strong>☁️ Central Database:</strong>
     <span id="centralDbStatus">Not connected</span>
-    <span style="padding:4px 8px;background:#e8f5e9;border-radius:6px;color:#256029;font-weight:700;">✓ Automatic daily central backup active</span>
+    <span id="centralBackupBadge" style="padding:4px 8px;background:#fff4d6;border-radius:6px;color:#8a5a00;font-weight:700;">Central backup not confirmed (not connected)</span>
     <button type="button" onclick="centralEnterCode()" style="padding:6px 10px;border:0;border-radius:6px;background:#1f4fa8;color:white;font-weight:700;">Rally Coordinator Control</button>
     <button type="button" onclick="centralPull()" style="padding:6px 10px;border:0;border-radius:6px;background:#607d8b;color:white;font-weight:700;">Refresh Member Responses</button>
     <button type="button" onclick="centralUploadCurrent()" style="padding:6px 10px;border:0;border-radius:6px;background:#2e7d32;color:white;font-weight:700;">Upload Current Data</button>
@@ -975,8 +975,8 @@ THE SOFTWARE.
 
 
   <div id="v8DevStatus" class="no-print" style="max-width:1400px;margin:10px auto 0 auto;padding:9px 14px;background:#eef5fb;border:1px solid #c8d9e8;border-radius:7px;color:#24415f;font-size:0.88em;">
-<strong>V8.9.29 — System Check:</strong>
-    <span id="v8StorageModeText">CENTRAL MODE — Member Portal and Rally Coordinator connected</span>
+<strong>V8.9.30 — System Check:</strong>
+    <span id="v8StorageModeText">Checking the central database connection…</span>
     &nbsp;•&nbsp; Member responses are collected directly in the central database
   </div>
 
@@ -2326,7 +2326,9 @@ THE SOFTWARE.
       // The current Rally Manager keeps a local browser working copy while
       // synchronising the live club data through the central connector below.
       // The green Central Database status bar reports the actual connection.
-      return "CENTRAL MODE — Central database connected, with a local browser copy";
+      return window.centralIsConnected
+        ? "CENTRAL MODE — Central database connected, with a local browser copy"
+        : "NOT CONNECTED — working from this computer's local copy only. Click Rally Coordinator Control and enter the access code.";
     }
 
     // Future host-neutral server connector.
@@ -4290,7 +4292,7 @@ notes: m.notes || "",
       });
     }
 
-    // V8.9.29: print the members attending (YES) with deposit, fees and totals.
+    // V8.9.30: print the members attending (YES) with deposit, fees and totals.
     function printAttendingList() {
       const rallyId = parseInt(document.getElementById("attendeeRally").value);
       const rally = rallies.find(r => r.id === rallyId);
@@ -5241,7 +5243,7 @@ notes: m.notes || "",
       showMessage("✅ Word document downloaded", "success");
     }
 
-    // V8.9.29: member-by-rally expense grid for the Yearly Summary.
+    // V8.9.30: member-by-rally expense grid for the Yearly Summary.
     function buildYearlyMemberGrid(year) {
       const money = v => '$' + Math.round(v);
       const yearRallies = rallies
@@ -6718,7 +6720,7 @@ notes: m.notes || "",
         return;
       }
 
-      const subject = encodeURIComponent(clubSettings.name || "Carefree Caravanners");
+      const subject = encodeURIComponent(clubSettings.name || "Carefree Caravaneers");
       const bccList = encodeURIComponent(emailAddresses.join(","));
       window.location.href = `mailto:?bcc=${bccList}&subject=${subject}`;
 
@@ -6744,7 +6746,7 @@ notes: m.notes || "",
     }
     function buildIceEmail(member) {
       const value = key => String(member[key] || '').trim() || 'Not recorded — please provide';
-      const club = String(clubSettings.name || 'Carefree Caravanners');
+      const club = String(clubSettings.name || 'Carefree Caravaneers');
       return {
         to: String(member.email || '').trim(),
         name: String(member.name || 'Member'),
@@ -7233,6 +7235,17 @@ function processIceBatch(send) {
   function setStatus(t, bad=false){
     const e=document.getElementById("centralDbStatus");
     if(e){e.textContent=t;e.style.color=bad?"#b02a2a":"#21472d";e.style.fontWeight="700";}
+    // V8.9.30: the backup badge and the top strip follow the real connection state.
+    if(!/^(Connecting|Uploading)/.test(t)){
+      window.centralIsConnected = !bad && /^Connected/.test(t);
+      const b=document.getElementById("centralBackupBadge");
+      if(b){
+        if(window.centralIsConnected){ b.textContent="✓ Automatic daily central backup active"; b.style.background="#e8f5e9"; b.style.color="#256029"; }
+        else { b.textContent="Central backup not confirmed (not connected)"; b.style.background="#fff4d6"; b.style.color="#8a5a00"; }
+      }
+      const m=document.getElementById("v8StorageModeText");
+      if(m && typeof getV8StorageStatus==="function") m.textContent=getV8StorageStatus();
+    }
   }
   async function cApi(method="GET", body=null, query=""){
     const t=token();
@@ -7595,6 +7608,13 @@ function processIceBatch(send) {
     });
   }
 
+  // V8.9.30: never refresh from the central database while the cursor is in a box
+  // the user is typing in, so a half-typed entry is not wiped out.
+  function userIsTyping(){
+    const a=document.activeElement;
+    return !!(a && (a.tagName==="INPUT" || a.tagName==="TEXTAREA" || a.tagName==="SELECT") && a.type!=="checkbox" && a.type!=="radio" && a.type!=="button");
+  }
+
   async function centralStart(showErrors=false){
     if(!token()){ setStatus("Not connected — enter Rally Coordinator Access Code"); return; }
     try{ await centralPull(!showErrors); }
@@ -7604,11 +7624,11 @@ function processIceBatch(send) {
   window.addEventListener("load",()=>{
     setTimeout(()=>centralStart(false),500);
     setInterval(()=>{
-      if(centralConnected && !document.hidden && !syncBusy) centralPull(true);
+      if(centralConnected && !document.hidden && !syncBusy && !userIsTyping()) centralPull(true);
     },60000);
   });
   window.addEventListener("focus",()=>{
-    if(centralConnected && !syncBusy) centralPull(true);
+    if(centralConnected && !syncBusy && !userIsTyping()) centralPull(true);
   });
 })();
 </script>
@@ -7751,7 +7771,7 @@ function processIceBatch(send) {
         else add("bad","Local backup (this computer)",dl+" It is overdue.","Click Download Backup on the Dashboard and save the file to the handover folder.");
       }
     }catch(e){add("warn","Local backup (this computer)","Could not read the backup date.");}
-    add("info","Rally Manager version","V8.9.29");
+    add("info","Rally Manager version","V8.9.30");
 
     // render
     var bad=rows.filter(function(r){return r.level==="bad";}).length;
